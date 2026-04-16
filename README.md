@@ -205,7 +205,9 @@ The attacker deleted backup copies to prevent recovery.
 
 ### Command used
 
+```
 vssadmin delete shadows /all /quiet
+```
 
 ### Detection Query
 
@@ -268,7 +270,10 @@ updater.exe
 e609d070ee9f76934d73353be4ef7ff34b3ecc3a2d1e5d052140ed4cb9e4752b
 
 **Shadow Copy Deletion Command:**
+
+```
 vssadmin delete shadows /all /quiet
+```
 
 **Credential Discovery Command:**
 
@@ -342,7 +347,9 @@ tasklist | findstr lsass
 
 ### Shadow Copy Deletion
 
+```
 vssadmin delete shadows | wmic shadowcopy delete
+```
 
 ### Suspicious Archive Creation
 
