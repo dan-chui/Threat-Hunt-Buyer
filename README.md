@@ -1,10 +1,26 @@
-# Threat Hunt Report: Ransomware Intrusion Investigation
+# Threat Hunt: Ransomware Intrusion Investigation
+
+_Reconstructing a multi-stage ransomware attack using Microsoft Defender and KQL_
 
 ## Overview
 
 This threat hunt investigated suspicious activity across multiple hosts using Microsoft Defender for Endpoint telemetry. The goal was to reconstruct the attack lifecycle, identify attacker techniques, and determine the scope of compromise.
 
 The investigation revealed a multi-stage attack involving reconnaissance, credential discovery, command-and-control activity, data staging, and ransomware deployment.
+
+## Executive Summary
+
+This investigation identified a multi-stage ransomware intrusion affecting two hosts (AS-PC2 and AS-SRV). The attacker leveraged LOLBins for tool delivery, performed network reconnaissance and credential discovery, established remote access via AnyDesk, and staged data prior to ransomware deployment.
+
+Key findings:
+
+- Ransomware payload: `updater.exe`
+- SHA256: `e609d070ee9f76934d73353be4ef7ff34b3ecc3a2d1e5d052140ed4cb9e4752b`
+- Initial encryption timestamp: **22:18:33 UTC**
+- Shadow copies deleted to prevent recovery
+- Evidence cleanup performed via script-based deletion
+
+The attack demonstrates common ransomware tradecraft aligned with MITRE ATT&CK techniques.
 
 ---
 
@@ -40,6 +56,16 @@ AS-PC2, AS-SRV
 
 ---
 
+## Key Findings
+
+- Multi-stage intrusion observed across endpoints
+- Use of **LOLBins** for initial payload delivery
+- Network scanning using `advanced_ip_scanner.exe`
+- Credential discovery via LSASS enumeration
+- Persistence established using `AnyDesk.exe`
+- Data staging activity detected prior to encryption
+- Ransomware execution and cleanup observed
+
 ## MITRE ATT&CK Mapping
 
 | Attack Phase      | Technique                          |
@@ -57,23 +83,21 @@ AS-PC2, AS-SRV
 
 ## Attack Timeline
 
-A [22:10 Reconnaissance Begins | Network scanning activity observed]
-
-B [22:12 Tools Downloaded | LOLBins used to download tools]
-
-C [22:14 Security Controls Disabled]
-
-D [22:15 Credential Discovery | tasklist | findstr lsass]
-
-E [22:16 Data Staging Activity]
-
-F [22:18:33 Ransom Note Dropped | Encryption Begins]
-
-G [22:19 Backup Destruction | vssadmin delete shadows /all /quiet]
-
-H [22:20 Ransomware Binary Deleted]
+```mermaid
+flowchart TD
+A["22:10 Reconnaissance Begins<br>Network scanning observed"]
+B["22:12 Tools Downloaded<br>LOLBins used"]
+C["22:14 Security Controls Disabled"]
+D["22:15 Credential Discovery<br>tasklist | findstr lsass"]
+E["22:16 Data Staging"]
+F["22:18:33 Ransom Note Dropped<br>Encryption Begins"]
+G["22:19 Shadow Copies Deleted<br>vssadmin delete shadows"]
+H["22:20 Ransomware Binary Deleted"]
 
 A --> B --> C --> D --> E --> F --> G --> H
+```
+
+This timeline summarizes the sequence of attacker activity reconstructed from endpoint telemetry.
 
 ---
 
@@ -107,7 +131,9 @@ The attacker searched for the LSASS process to prepare for credential theft.
 
 ### Command Used
 
+```
 tasklist | findstr lsass
+```
 
 ### Detection Query
 
@@ -121,7 +147,7 @@ DeviceProcessEvents
 
 ## Phase 3 - Command and Control
 
-A remote access tool was deployed to maintain persistence.
+A remote access tool was deployed to maintain persistence. The presence of AnyDesk indicates the attacker established persistent remote access, enabling lateral movement and command execution.
 
 ### Tool Observed
 
@@ -139,25 +165,29 @@ DeviceProcessEvents
 
 ## Phase 4 - Data Staging
 
-Files were compressed prior to potential data exfiltration.
+Files were compressed prior to potential data exfiltration. This activity is consistent with pre-encryption staging, where attackers prepare data for exfiltration or impact.
 
 ### Detection Query
 
 ```kql
 DeviceFileEvents
-| where FileName matches regex @".\*\.(zip|7z|rar)$"
+| where FileName matches regex @".*\.(zip|7z|rar)$"
 | project Timestamp, FileName, FolderPath, InitiatingProcessFileName
 ```
 
 ---
 
-## Phase 5 - Ransomware Deployment
+## Phase 5 – Ransomware Deployment
 
-The ransomware binary identified during the investigation was:
-updater.exe
+The ransomware payload was deployed and executed on the compromised system, marking the transition from reconnaissance and staging to impact.
 
-SHA256:
-e609d070ee9f76934d73353be4ef7ff34b3ecc3a2d1e5d052140ed4cb9e4752b
+### Malware Identified
+
+`updater.exe`
+
+### SHA256
+
+`e609d070ee9f76934d73353be4ef7ff34b3ecc3a2d1e5d052140ed4cb9e4752b`
 
 ### Detection Query
 
@@ -222,8 +252,10 @@ DeviceProcessEvents
 
 ## Scope of Compromise
 
-Ransomware activity was observed on the following hosts:
-AS-PC2, AS-SRV
+Ransomware activity was confirmed on the following hosts:
+
+- AS-PC2 (initial compromise / staging)
+- AS-SRV (ransomware execution target)
 
 ---
 
@@ -239,7 +271,10 @@ e609d070ee9f76934d73353be4ef7ff34b3ecc3a2d1e5d052140ed4cb9e4752b
 vssadmin delete shadows /all /quiet
 
 **Credential Discovery Command:**
+
+```
 tasklist | findstr lsass
+```
 
 ---
 
@@ -247,25 +282,47 @@ tasklist | findstr lsass
 
 To support the investigation, screenshots of key Defender Advanced Hunting queries and results are included in this repository. These screenshots provide visual confirmation of the telemetry used to reconstruct the attack timeline.
 
+### Reconnaissance Query Result
+
 ![Reconnaissance query](images/1_reconnaissance_query.png)
 
 ---
+
+### Credential Discovery Query Result
 
 ![Credential discovery query](images/2_credential_discovery_query.png)
 
 ---
 
+### Ransomware Execution Query Result
+
 ![Ransomware execution query](images/3_ransomware_execution_query.png)
 
 ---
+
+### Shadow Copy Deletion Query Result
 
 ![Shadow copy deletion query](images/4_shadow_copy_deletion.png)
 
 ---
 
+### Ransom Note Creation Query Result
+
 ![Ransom note creation query](images/5_ransom_note_creation.png)
 
 ---
+
+## Detection Logic Summary
+
+The following behaviors were used to detect malicious activity:
+
+- Process execution with suspicious command-line arguments
+- Known LOLBin abuse for tool delivery
+- Creation of archive files in staging directories
+- Shadow copy deletion commands
+- Execution of known ransomware hash
+
+These detections can be operationalized into SIEM or EDR alerts.
 
 ## Detection Opportunities
 
@@ -273,11 +330,15 @@ Organizations can detect similar attacks by monitoring for:
 
 ### Suspicious LOLBin Downloads
 
-certutil | powershell Invoke-WebRequest | bitsadmin
+- certutil
+- powershell Invoke-WebRequest
+- bitsadmin
 
 ### Credential Discovery Commands
 
+```
 tasklist | findstr lsass
+```
 
 ### Shadow Copy Deletion
 
@@ -292,8 +353,32 @@ C:\Windows\Temp
 
 ---
 
+## Analyst Notes
+
+- The attacker followed a typical ransomware playbook:
+  - Initial access via tool download
+  - Internal reconnaissance
+  - Credential discovery
+  - Data staging
+  - Impact via encryption
+
+- Early detection opportunities existed at:
+  - LOLBin usage
+  - Network scanning activity
+  - Credential discovery commands
+
+- The use of cleanup techniques indicates attacker awareness of detection controls.
+
+## Limitations
+
+- Analysis is based on available Defender telemetry
+- Full network traffic visibility was not available
+- Some attacker actions may not be fully captured
+
+---
+
 ## Conclusion
 
 This threat hunt reconstructed a ransomware intrusion using Microsoft Defender telemetry. The attacker conducted reconnaissance, credential discovery, persistence establishment, and data staging before deploying ransomware.
 
-Monitoring LOLBin downloads, credential discovery commands, shadow copy deletion, and archive creation can significantly improve ransomware detection and response times.
+Monitoring LOLBin downloads, credential discovery commands, shadow copy deletion, and archive creation can significantly improve ransomware detection and response times. This investigation demonstrates how endpoint telemetry and structured threat hunting can identify ransomware activity before impact.
