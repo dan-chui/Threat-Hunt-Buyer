@@ -24,6 +24,14 @@ The attack demonstrates common ransomware tradecraft aligned with MITRE ATT&CK t
 
 ---
 
+## Deliverables 📄
+
+👉 An Executive Summary Report can be downloaded via my cybersecurity blog, [Happy Bytes](https://happy-bytes.vercel.app/blogs/threat_hunt_ransomware)
+
+- Viewable on GitHub: [Ransomware Threat Hunting Summary Report (PDF)](report/Ransomware_Threat_Hunting_Summary_Report.pdf)
+
+---
+
 ⚠️ Educational / Defensive Security Disclaimer
 
 This repository contains cybersecurity learning exercises and defensive
@@ -389,3 +397,17 @@ C:\Windows\Temp
 This threat hunt reconstructed a ransomware intrusion using Microsoft Defender telemetry. The attacker conducted reconnaissance, credential discovery, persistence establishment, and data staging before deploying ransomware.
 
 Monitoring LOLBin downloads, credential discovery commands, shadow copy deletion, and archive creation can significantly improve ransomware detection and response times. This investigation demonstrates how endpoint telemetry and structured threat hunting can identify ransomware activity before impact.
+
+---
+
+## License
+
+This project is intended for **educational and portfolio demonstration purposes**.
+
+---
+
+## Contact 📬
+
+Feel free to connect on [LinkedIn](https://www.linkedin.com/in/danchui/) or review my other security projects.
+
+_Feedback and discussion are welcome. Thank you for reviewing this project._ 🙏
